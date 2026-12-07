@@ -83,7 +83,8 @@ end
 -- what the item is compared with, e.g. "[Bonebiter] (Main Hand)"; a two-hand weapon against both hands names both;
 -- nil: the slot is empty
 local function WornText(info, slot)
-  local eq = ns.Equipped()
+  local eq, setName = ns.Equipped(), nil
+  if ns.CompareGear then eq, setName = ns.CompareGear() end
   local names = {}
   names[#names + 1] = ItemName(eq[slot])
   if info.equipLoc == "INVTYPE_2HWEAPON" and slot == "MainHandSlot" then
@@ -91,7 +92,8 @@ local function WornText(info, slot)
     if not (mh and mh.equipLoc == "INVTYPE_2HWEAPON") then names[#names + 1] = ItemName(eq.SecondaryHandSlot) end
   end
   if #names == 0 then return nil end
-  return table.concat(names, " + ") .. " (" .. SlotText(slot) .. ")"
+  -- (07.12.2026) against an equipment set: its name after the slot
+  return table.concat(names, " + ") .. " (" .. SlotText(slot) .. (setName and (", " .. setName) or "") .. ")"
 end
 
 local function DiffText(diff)
@@ -134,6 +136,40 @@ end
 
 -- (1.2.0, Daniel 10.10.) Why an item that is higher than yours has no arrow,
 -- and why an arrow is the yellow "check" one.
+-- (06.12.2026, Daniel: "ich bin jetzt prot, möchte aber retri gear auch sammeln. dann sollte im tooltip eine zweite
+-- spalte für geardon kommen"; gewählt "Eigene Zeile") the second set of the page "Stat weights": left the tree's name in
+-- blue, right the arrow and the percent against the same worn item as the verdict above; none when the second set is the
+-- one in use or a value is unknown
+local SECOND = { 0.16, 0.71, 0.96 }
+local UP = "|A:bags-greenarrow:14:14|a "
+local function SecondLine(info, slot)
+  local tree = ns.SecondSpecTree and ns.SecondSpecTree()
+  if not (tree and slot and ns.StatValuesFor) then return nil end
+  -- (06.12.2026, Daniel: "die sachen, die ich in dem blizzard Ausrüstungsmanager hinterlegt habe") against the tree's set
+  local setID, setName
+  if ns.CompareSetOf then setID, setName = ns.CompareSetOf(tree) end
+  local eq = setID and ns.SetGear and ns.SetGear(setID) or nil
+  if eq then
+    slot = ns.SlotFor(info, eq, tree)
+    if not slot then return nil end
+  elseif ns.CompareGear and select(2, ns.CompareGear()) then
+    -- (07.12.2026) the active set compares with its equipment set, this one with the worn gear: its own slot there
+    eq = ns.Equipped()
+    slot = ns.SlotFor(info, eq, tree) or slot
+  end
+  local worth, old = ns.StatValuesFor(info, slot, tree, eq)
+  if not (worth and old) or (worth <= 0 and old <= 0) then return nil end
+  local class = ns.SpecTrees and ns.SpecTrees()
+  local name = ns.SpecName and ns.SpecName(class, tree) or tostring(tree)
+  if eq and setName then name = name .. " (" .. setName .. ")" end
+  if old <= 0 then return name, UP .. L["better"], GOOD end
+  local p = math.floor((worth - old) / old * 100 + 0.5)
+  if p > 0 then return name, UP .. ("%+d%%"):format(p), GOOD end
+  if p < 0 then return name, ("%+d%%"):format(p), BAD end
+  return name, "=", SAME
+end
+ns.TooltipSecondLine = SecondLine -- (tests)
+
 local BLOCK_TEXT = {
   level = "No arrow: you cannot wear it yet.",
   wear = "Your character cannot use it.",
@@ -166,7 +202,7 @@ local function OnItem(tooltip, data)
     v = ns.Judge(info)
     -- an item you wear (either ring, trinket or weapon slot) is not compared
     for _, name in ipairs(ns.TargetSlots(info.equipLoc) or {}) do
-      local eq = ns.Equipped()[name]
+      local eq = (ns.CompareGear and ns.CompareGear() or ns.Equipped())[name]
       if eq and eq.link == link then v = nil end
     end
   end
@@ -188,6 +224,11 @@ local function OnItem(tooltip, data)
       tooltip:AddLine(left, c[1], c[2], c[3], true)
     end
     stats.compare = stats.compare + 1
+    local sl, sr2, sc = SecondLine(info, slot)
+    if sl then
+      tooltip:AddDoubleLine(sl, sr2, SECOND[1], SECOND[2], SECOND[3], sc[1], sc[2], sc[3])
+      stats.second = (stats.second or 0) + 1
+    end
   end
   if showLevel or worn then
     local left = showLevel and L["Item level %s"]:format(ns.FormatLevel(info.level)) or L["Item level"]

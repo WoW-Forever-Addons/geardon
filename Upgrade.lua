@@ -85,7 +85,7 @@ end
 -- anything you can wear. Option arrowWeaponMatch (on): off = any weapon.
 function ns.WeaponTypeOK(info, slot)
   if ns.db and ns.db.arrowWeaponMatch == false then return true end
-  local eq = ns.Equipped()
+  local eq = ns.CompareGear and ns.CompareGear() or ns.Equipped()
   if slot == "RangedSlot" or ns.INVTYPE[info.equipLoc or ""] == "RANGED" then
     local cur = eq.RangedSlot
     if not cur then return true end
@@ -332,8 +332,38 @@ local treeCache, treeVer = 0, nil
 function ns.TalentTree()
   if treeVer == ns.version then return treeCache end
   local best, bestN = 0, 0
+  -- (06.12.2026) DonData's tree first (DonDataAPI 5 GearShownWeights: on Forever from the columns of the one trait
+  -- tree, Engine/Gear.lua TraitTree)
+  local api = ns.StatWeightsAPI and ns.StatWeightsAPI()
+  if api then
+    local ok, _, _, t = pcall(api.GearShownWeights, false)
+    t = ok and ns.Num(t) or nil
+    -- (06.12.2026) 4: the druid's Bear set chosen by hand (no caster tree)
+    if t and t >= 1 and t <= 4 then best, bestN = t, math.huge end
+  end
+  -- (06.12.2026, Daniel on his second talent set as Protection; on Forever GetTalentTabInfo is nil and
+  -- GetSpecialization gives 1 without a spec choice) the points of each tree of the active set from
+  -- C_SpecializationInfo.GetSpecializationInfo (7th value), a chosen spec only where the game has the choice
+  local si = rawget(_G, "C_SpecializationInfo")
+  if bestN == 0 and type(si) == "table" then
+    local okC, _, _, classID = pcall(UnitClass, "player")
+    local okE, on = false, nil
+    if okC and type(si.IsSpecSelectionEnabled) == "function" then okE, on = pcall(si.IsSpecSelectionEnabled, classID) end
+    if okE and on == true and type(si.GetSpecialization) == "function" then
+      local ok, s = pcall(si.GetSpecialization)
+      s = ok and ns.Num(s) or nil
+      if s and s >= 1 and s <= 3 then best, bestN = s, math.huge end
+    end
+    if bestN == 0 and type(si.GetSpecializationInfo) == "function" then
+      for i = 1, 3 do
+        local ok, _, _, _, _, _, _, pts = pcall(si.GetSpecializationInfo, i)
+        local n = ok and ns.Num(pts) or nil
+        if n and n > bestN then best, bestN = i, n end
+      end
+    end
+  end
   local fn = rawget(_G, "GetTalentTabInfo")
-  if type(fn) == "function" then
+  if bestN == 0 and type(fn) == "function" then
     for i = 1, 3 do
       local ok, _, _, a, _, b = pcall(fn, i)
       local n = ok and (ns.Num(a) or ns.Num(b)) or nil
@@ -346,6 +376,10 @@ end
 ns.On("CHARACTER_POINTS_CHANGED", function() ns.BumpVersion() end)
 ns.On("PLAYER_TALENT_UPDATE", function() ns.BumpVersion() end)
 ns.On("ACTIVE_TALENT_GROUP_CHANGED", function() ns.BumpVersion() end) -- (Leistungsrunde 6) a second talent set, where the client has one
+ns.On("PLAYER_SPECIALIZATION_CHANGED", function() ns.BumpVersion() end) -- (06.12.2026) the same on Forever's spec API
+for _, e in ipairs({ "TRAIT_CONFIG_UPDATED", "ACTIVE_COMBAT_CONFIG_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED" }) do
+  ns.On(e, function() ns.BumpVersion() end) -- (06.12.2026) Forever's talents are traits
+end
 
 function ns.StatWeights()
   local class = PlayerClass() or ""
@@ -405,8 +439,8 @@ function ns.JudgeMemoOK()
 end
 -- what the item would replace, as DonData takes it: a link, both hands for a two-hand weapon, nil for an empty slot
 local hands = {}
-local function Replaced(info, slot)
-  local eq = ns.Equipped()
+local function Replaced(info, slot, eq)
+  eq = eq or (ns.CompareGear and ns.CompareGear()) or ns.Equipped()
   if info.equipLoc == "INVTYPE_2HWEAPON" then
     local a, b = eq.MainHandSlot, eq.SecondaryHandSlot
     hands[1], hands[2] = nil, nil
@@ -419,26 +453,57 @@ local function Replaced(info, slot)
 end
 -- (26.11.2026) the new item's value as DonData's comparison takes it (its gain over what it replaces): its hit counts
 -- against your hit without the replaced item, as in GearCompare, so the tooltip's percent and the arrow agree
-local function SharedValues(api, info, slot)
-  local r = Replaced(info, slot)
+-- (06.12.2026) value and compare given (Value(link), Compare(a, b)): the active set or another tree (StatValuesFor)
+local function Values(Value, Compare, info, slot, eq)
+  local r = Replaced(info, slot, eq)
   local old = 0
   if type(r) == "string" then
-    old = api.GearValue(r)
+    old = Value(r)
     if not old then return nil end
   elseif type(r) == "table" then
     for _, link in ipairs(r) do
-      local v = api.GearValue(link)
+      local v = Value(link)
       if not v then return nil end
       old = old + v
     end
   end
-  local ok, sign, gain = pcall(api.GearCompare, info.link, r)
+  local ok, sign, gain = pcall(Compare, info.link, r)
   if not ok or sign == nil or type(gain) ~= "number" then
-    local new = api.GearValue(info.link)
+    local new = Value(info.link)
     if not new then return nil end
     return new, old
   end
   return old + gain, old
+end
+local function SharedValues(api, info, slot) return Values(api.GearValue, api.GearCompare, info, slot) end
+-- (06.12.2026, Daniel: "ich bin jetzt prot, möchte aber retri gear auch sammeln") worth and worn worth for another tree
+-- of your class (DonDataAPI 6), against the same slot as the active set's verdict; nil without DonData 6 or unknown
+-- (06.12.2026) eq: the gear to compare with ({ [slot name] = { link = ... } }, e.g. an equipment set: ns.SetGear), else
+-- the worn gear
+function ns.StatValuesFor(info, slot, tree, eq)
+  local api = ns.SharedGear()
+  if not (api and type(api.GearValueFor) == "function" and type(api.GearCompareFor) == "function" and info and info.link) then
+    return nil
+  end
+  return Values(function(link) return api.GearValueFor(link, tree) end,
+    function(a, b) return api.GearCompareFor(a, b, tree) end, info, slot, eq)
+end
+-- (06.12.2026) the slot of eq the item goes to for that tree: of two (rings, trinkets, one-hand weapons when dual
+-- wielding) the one whose item is worth least to the tree, an empty one first; nil when a value is unknown
+function ns.SlotFor(info, eq, tree)
+  local slots = info and ns.TargetSlots(info.equipLoc)
+  if not (slots and slots[1]) then return nil end
+  if #slots < 2 then return slots[1] end
+  local api = ns.SharedGear()
+  if not (api and type(api.GearValueFor) == "function") then return nil end
+  local best, bestV
+  for _, name in ipairs(slots) do
+    local e = eq[name]
+    local v = 0
+    if e and e.link then v = api.GearValueFor(e.link, tree) if not v then return nil end end
+    if not bestV or v < bestV then best, bestV = name, v end
+  end
+  return best
 end
 
 -- (Kritikrunde) of the two slots a ring, trinket or (dual wield) one-hand weapon may go to, the one whose item is worth
@@ -449,7 +514,7 @@ function ns.WeakerByValue(info, slot)
   if not api or (ns.db and ns.db.arrowStatValue == false) or not info then return nil end
   local slots = ns.TargetSlots(info.equipLoc)
   if not slots or #slots < 2 then return nil end
-  local eq = ns.Equipped()
+  local eq = ns.CompareGear and ns.CompareGear() or ns.Equipped()
   local best, bestV
   for _, name in ipairs(slots) do
     local e = eq[name]
@@ -466,7 +531,7 @@ function ns.StatValues(info, slot)
   if api and info and info.link then return SharedValues(api, info, slot) end
   local new = ns.StatValue(ns.ItemStats(info))
   if not new then return nil end
-  local eq = ns.Equipped()
+  local eq = ns.CompareGear and ns.CompareGear() or ns.Equipped()
   local function Of(e)
     if not e then return 0 end
     return ns.StatValue(ns.ItemStats(e))
@@ -687,7 +752,7 @@ end
 -- true when the item is unique and a copy of it is worn in another of the slots it goes to.
 function ns.UniqueWorn(info, slot)
   if type(info) ~= "table" or not info.itemID then return false end
-  local eq = ns.Equipped()
+  local eq = ns.CompareGear and ns.CompareGear() or ns.Equipped()
   for _, name in ipairs(ns.TargetSlots(info.equipLoc) or {}) do
     local e = eq[name]
     if name ~= slot and e and e.link and tonumber(e.link:match("item:(%d+)")) == info.itemID then

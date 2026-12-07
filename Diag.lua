@@ -76,6 +76,17 @@ function ns.DiagLines()
   end
   local spec = ns.StatWeightsSpecText and ns.StatWeightsSpecText()
   if spec then out[#out + 1] = spec end
+  -- (06.12.2026) the sets chosen on the page "Stat weights" for this character
+  if ns.SpecChoice then
+    local c = ns.SpecChoice()
+    local cmp = {}
+    for t, id in pairs(type(c.sets) == "table" and c.sets or {}) do cmp[#cmp + 1] = tostring(t) .. "=" .. tostring(id) end
+    table.sort(cmp)
+    out[#out + 1] = ("sets: use %s, tooltip %s (shown %s), lines %d, compare with %s, equipment sets %d"):format(
+      tostring(c.main), tostring(c.second), tostring(ns.SecondSpecTree and ns.SecondSpecTree()),
+      ns.tooltipStats and ns.tooltipStats.second or 0, #cmp > 0 and table.concat(cmp, " ") or "worn",
+      ns.EquipSets and #ns.EquipSets() or 0)
+  end
 
   local n, on = ns.CountOverlays()
   out[#out + 1] = ("overlays: %d, showing %d; %s"):format(n, on, Kv(ns.overlayStats))
@@ -121,6 +132,27 @@ end
 function ns.PrintDiag()
   ns.Print(L["Diagnostics:"])
   for _, line in ipairs(ns.DiagLines()) do print("  " .. line) end
+end
+
+-- (06.12.2026, Daniel: "ob das Auslesen zum Beispiel von Defensive Skill oder Hit oder Spell Hit auch richtig
+-- funktioniert") /gd item <link>, or the item under the mouse: the game's raw stats next to what DonData reads
+function ns.ItemDiag(link)
+  if not link then
+    local tip = rawget(_G, "GameTooltip")
+    local ok, _, l = pcall(function() return tip:GetItem() end)
+    link = ok and l or nil
+  end
+  local dd = rawget(_G, "DonDataAPI")
+  if type(dd) ~= "table" or type(dd.GearItemDiag) ~= "function" then
+    ns.Print(L["Needs DonData 1.7 or newer (comes with Questdon)."])
+    return
+  end
+  if not link then
+    ns.Print(L["Link an item after /gd item, or hover it and type /gd item."])
+    return
+  end
+  local ok, lines = pcall(dd.GearItemDiag, link)
+  for _, line in ipairs(ok and type(lines) == "table" and lines or {}) do print("  " .. tostring(line)) end
 end
 
 ---------------------------------------------------------------------------

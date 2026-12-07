@@ -1,5 +1,15 @@
 # Changes
 
+## 1.9.0
+
+- **Pick your weight set with one click:** the page "Stat weights" has three choices on top: the set in use (automatic by your talents, one of your trees, or the bear set for druids), a second set shown as an extra line in the tooltip, and what that line compares with.
+- **Compare with an equipment manager set:** the verdict, the percent and the arrows in bags, auction house and loot rolls can compare with a set of the game's equipment manager instead of what you wear.
+- **Type your own weights:** every weight is a number field instead of a slider.
+- **Active spec:** the weights follow the spec you play, also after switching to your second talent group.
+- **Tanks:** stamina and defense count higher for protection warriors and paladins; a bear set for druids.
+- **Check what Geardon reads:** `/gd item` over an item or with a link shows the game's raw stats next to what Geardon counts; `/gd diag` compares your defense and avoidance with the sum of your gear.
+- **Shared Don library:** updated to the current version of the Don addons (number fields in the options, tidier option pages).
+
 ## 1.8.1
 
 - **Auction house:** the percent now sits at the end of the item name instead of on the price, and the upgrade arrow is back on the item icon.

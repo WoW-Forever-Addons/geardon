@@ -313,7 +313,7 @@ function ns.Compare(info)
   if not ns.IsGear(info) then return nil end
   local slots = ns.TargetSlots(info.equipLoc)
   if not slots then return nil end
-  local eq = ns.Equipped()
+  local eq = ns.CompareGear and ns.CompareGear() or ns.Equipped() -- (07.12.2026) the active set's equipment set
   local mh, oh = eq.MainHandSlot, eq.SecondaryHandSlot
   local wears2H = mh and mh.equipLoc == "INVTYPE_2HWEAPON"
   local bestSlot, bestLevel, bestLoses2H
@@ -338,7 +338,7 @@ end
 -- replaces both hands (the better quality of the two counts, so "higher quality" is never overstated).
 -- nil: the slot is empty.
 function ns.ReplacedQuality(info, slot)
-  local eq = ns.Equipped()
+  local eq = ns.CompareGear and ns.CompareGear() or ns.Equipped()
   local e = eq[slot or ""]
   local q = e and e.quality
   if info and info.equipLoc == "INVTYPE_2HWEAPON" then
@@ -567,7 +567,7 @@ function ns.UpgradePercent(info)
   if not v then return nil end
   local wearable = not (v.block == "wear" or v.block == "weapon" or v.block == "armor" or (v.block == "level" and not v.soon))
   local up, uncertain, soon = ns.IsUpgrade(info)
-  local eq = v.slot and ns.Equipped()[v.slot]
+  local eq = v.slot and (ns.CompareGear and ns.CompareGear() or ns.Equipped())[v.slot]
   if not eq then return nil, up, uncertain, wearable, true, soon end
   local pct
   if not v.byLevel and ns.StatValues and (not ns.db or ns.db.arrowStatValue ~= false) then

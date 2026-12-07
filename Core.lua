@@ -424,6 +424,7 @@ ns.COMMANDS = {
   { "/gd check", "gear check: behind your level, dungeons, bag cleanup" },
   { "/gd diag", "diagnostics window" },
   { "/gd diag chat", "diagnostics in chat" },
+  { "/gd item", "an item's stats as Geardon reads them (link or hover it)" },
   { "/gd help", "this list" },
 }
 local OPEN = { [""] = true, options = true, config = true, optionen = true }
@@ -434,8 +435,11 @@ function ns.PrintHelp()
 end
 
 function ns.Slash(msg)
-  msg = tostring(msg or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower():gsub("%s+", " ")
-  if msg == "diag chat" then
+  local raw = tostring(msg or "")
+  msg = raw:gsub("^%s+", ""):gsub("%s+$", ""):lower():gsub("%s+", " ")
+  if msg == "item" or msg:find("^item ") then -- (06.12.2026) the link as typed, not lowered
+    if ns.ItemDiag then ns.ItemDiag(raw:match("(|c%x+|Hitem:.-|h|r)") or raw:match("(item:[%-%d:]+)")) end
+  elseif msg == "diag chat" then
     if ns.PrintDiag then ns.PrintDiag() end
   elseif msg == "diag" then
     if ns.ShowDiag then ns.ShowDiag() elseif ns.PrintDiag then ns.PrintDiag() end
