@@ -319,13 +319,15 @@ function ns.CompareSetOf(tree)
   for _, s in ipairs(ns.EquipSets()) do if s.id == id then return s.id, s.name end end
   return nil
 end
--- a set (its id) for that tree, nil or 0 for the worn items
+-- a set (its id) for that tree, nil or -1 for the worn items (07.12.2026, Daniel's pictures: the game counts its sets
+-- from 0, so 0 is a set; it stood for the worn items and the first set could not be chosen)
 function ns.SetCompareSet(tree, id)
   tree = tonumber(tree)
   if not (ns.db and tree) then return false end
   local c = Choice(true)
   c.sets = type(c.sets) == "table" and c.sets or {}
-  if id == 0 then id = nil end
+  id = tonumber(id)
+  if id and id < 0 then id = nil end
   c.sets[tree] = id
   if next(c.sets) == nil then c.sets = nil end
   Changed()
@@ -486,7 +488,7 @@ local function Row(f, K)
     -- (06.12.2026) "Compare with:" a set of the equipment manager or the worn items
     r.cmpLabel = K.Text(r, "sub", K.C.muted)
     r.cmp = K.Dropdown(r, { width = 120, items = function() return r._cmpItems or {} end,
-      get = function() return r._cmpValue or 0 end, set = function(v) if r._cmpSet then r._cmpSet(v) end end })
+      get = function() return r._cmpValue or -1 end, set = function(v) if r._cmpSet then r._cmpSet(v) end end })
     r:SetScript("OnEnter", function(self)
       self.bg:SetVertexColor(1, 1, 1, 0.06)
       if self._lines then K.Tooltip(self, self._title, self._lines, self._hint) end
@@ -609,9 +611,9 @@ local function DrawSets(f, w)
       r.cmpLabel:SetText(L["Compare with:"])
       r.cmpLabel:ClearAllPoints() r.cmpLabel:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 6, 10)
       r.cmpLabel:Show()
-      local items = { { value = 0, text = L["Worn items"] } }
+      local items = { { value = -1, text = L["Worn items"] } }
       for _, s in ipairs(sets) do items[#items + 1] = { value = s.id, text = s.name } end
-      r._cmpItems, r._cmpValue = items, ns.CompareSetOf(t) or 0
+      r._cmpItems, r._cmpValue = items, ns.CompareSetOf(t) or -1
       r._cmpSet = function(v) ns.SetCompareSet(t, v) end
       local lw = (tonumber(ns.Method(r.cmpLabel, "GetStringWidth")) or 70) + 8
       r.cmp:ClearAllPoints() r.cmp:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 6 + lw, 4)
@@ -726,7 +728,7 @@ function ns.StatWeightPage()
         if not t then return end
         i = tonumber(i) or 1
         local e = ns.EquipSets()[i - 1]
-        ns.SetCompareSet(t, e and e.id or 0)
+        ns.SetCompareSet(t, e and e.id or -1)
       end },
     { header = "Weights" },
     { kind = "button", name = "Back to the guides' values", button = "Reset", tip = "Puts every weight of the spec you play back to the values from the WoW Forever guides (Icy Veins, Warcraft Tavern).",

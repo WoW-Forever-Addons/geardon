@@ -1,5 +1,9 @@
 # Changes
 
+## 1.9.1
+
+- **Compare with your first equipment set:** the first set of the game's equipment manager could not be chosen under "Compare with", Geardon kept comparing with the worn items. It can be chosen now.
+
 ## 1.9.0
 
 - **Pick your weight set with one click:** the page "Stat weights" has three choices on top: the set in use (automatic by your talents, one of your trees, or the bear set for druids), a second set shown as an extra line in the tooltip, and what that line compares with.
