@@ -174,6 +174,9 @@ L["No arrow: not your best armor type."] = "Без стрелки: не лучш
 L["No arrow: none of your class's main stats."] = "Без стрелки: нет основных характеристик вашего класса."
 -- (1.2.2) stat value for your class
 L["Stat value for you"] = "Ценность для вас"
+-- (10.12.2026) set bonuses in the comparison (DonDataAPI 7)
+L["Set %s: %d/%d"] = "Комплект %s: %d/%d"
+L["effect not counted"] = "эффект не учтён"
 L["No arrow: its stats are worth less to your class than yours."] = "Без стрелки: для вашего класса характеристики хуже, чем у вашего предмета."
 L["Its stats are worth more to your class than yours."] = "Для вашего класса характеристики лучше, чем у вашего предмета."
 L["By stat value for your class"] = "По ценности для класса"

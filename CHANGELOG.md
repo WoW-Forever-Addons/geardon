@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.0
+
+- **Set bonuses count (with DonData 1.10.0):** an item that completes a set bonus, or breaks one you have, is judged with that bonus. The arrow, the percent and the stat value include it, and the tooltip names the set with its pieces and points, for example "Set Deathbone Guardian: 3/5 +16". Bonuses that change spells or cooldowns show as "effect not counted". Sets are counted in your worn gear or in the equipment set you compare with.
+
 ## 1.9.1
 
 - **Compare with your first equipment set:** the first set of the game's equipment manager could not be chosen under "Compare with", Geardon kept comparing with the worn items. It can be chosen now.

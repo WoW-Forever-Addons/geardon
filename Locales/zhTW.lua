@@ -174,6 +174,9 @@ L["No arrow: not your best armor type."] = "無箭頭：不是你最佳的護甲
 L["No arrow: none of your class's main stats."] = "無箭頭：沒有你職業的主要屬性。"
 -- (1.2.2) stat value for your class
 L["Stat value for you"] = "對你的價值"
+-- (10.12.2026) set bonuses in the comparison (DonDataAPI 7)
+L["Set %s: %d/%d"] = "套裝 %s：%d/%d"
+L["effect not counted"] = "效果未計入"
 L["No arrow: its stats are worth less to your class than yours."] = "無箭頭：屬性對你職業的價值低於你的裝備。"
 L["Its stats are worth more to your class than yours."] = "屬性對你職業的價值高於你的裝備。"
 L["By stat value for your class"] = "依職業的屬性價值判斷"

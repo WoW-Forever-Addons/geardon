@@ -174,6 +174,9 @@ L["No arrow: not your best armor type."] = "Pas de flèche : pas votre meilleur 
 L["No arrow: none of your class's main stats."] = "Pas de flèche : aucune caractéristique principale de votre classe."
 -- (1.2.2) stat value for your class
 L["Stat value for you"] = "Valeur pour vous"
+-- (10.12.2026) set bonuses in the comparison (DonDataAPI 7)
+L["Set %s: %d/%d"] = "Ensemble %s : %d/%d"
+L["effect not counted"] = "effet non compté"
 L["No arrow: its stats are worth less to your class than yours."] = "Pas de flèche : ses caractéristiques valent moins pour votre classe que les vôtres."
 L["Its stats are worth more to your class than yours."] = "Ses caractéristiques valent plus pour votre classe que les vôtres."
 L["By stat value for your class"] = "Valeur pour votre classe"

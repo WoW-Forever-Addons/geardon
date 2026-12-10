@@ -454,6 +454,23 @@ end
 -- (26.11.2026) the new item's value as DonData's comparison takes it (its gain over what it replaces): its hit counts
 -- against your hit without the replaced item, as in GearCompare, so the tooltip's percent and the arrow agree
 -- (06.12.2026) value and compare given (Value(link), Compare(a, b)): the active set or another tree (StatValuesFor)
+-- (10.12.2026, DonDataAPI 7: set bonuses) the links of the gear compared with, for DonData to count set pieces in
+local gearLinks = {}
+local function GearLinks(eq)
+  eq = eq or (ns.CompareGear and ns.CompareGear()) or ns.Equipped()
+  wipe(gearLinks)
+  for _, e in pairs(eq) do
+    if type(e) == "table" and e.link then gearLinks[#gearLinks + 1] = e.link end
+  end
+  return gearLinks
+end
+ns.GearLinks = GearLinks -- (tests)
+-- the gear for DonDataAPI 7 and later, nil for older (their compare takes no gear)
+local function GearFor(eq)
+  local api = ns.SharedGear()
+  if api and (tonumber(api.version) or 0) >= 7 then return GearLinks(eq) end
+  return nil
+end
 local function Values(Value, Compare, info, slot, eq)
   local r = Replaced(info, slot, eq)
   local old = 0
@@ -467,7 +484,7 @@ local function Values(Value, Compare, info, slot, eq)
       old = old + v
     end
   end
-  local ok, sign, gain = pcall(Compare, info.link, r)
+  local ok, sign, gain = pcall(Compare, info.link, r, GearFor(eq))
   if not ok or sign == nil or type(gain) ~= "number" then
     local new = Value(info.link)
     if not new then return nil end
@@ -486,7 +503,18 @@ function ns.StatValuesFor(info, slot, tree, eq)
     return nil
   end
   return Values(function(link) return api.GearValueFor(link, tree) end,
-    function(a, b) return api.GearCompareFor(a, b, tree) end, info, slot, eq)
+    function(a, b, gear) return api.GearCompareFor(a, b, tree, gear) end, info, slot, eq)
+end
+-- (10.12.2026, Daniel: Deathbone Chestplate, "Ja, Setboni einrechnen") the sets that change when the item replaces what
+-- is in slot (DonDataAPI 7 GearSetChange): { { name, from, to, pieces, points, hint } } or nil; tree nil: the active one
+function ns.SetChange(info, slot, tree, eq)
+  local api = ns.SharedGear()
+  if not (api and (tonumber(api.version) or 0) >= 7 and type(api.GearSetChange) == "function" and info and info.link) then
+    return nil
+  end
+  local ok, list = pcall(api.GearSetChange, info.link, Replaced(info, slot, eq), tree, GearLinks(eq))
+  if not ok or type(list) ~= "table" or not list[1] then return nil end
+  return list
 end
 -- (06.12.2026) the slot of eq the item goes to for that tree: of two (rings, trinkets, one-hand weapons when dual
 -- wielding) the one whose item is worth least to the tree, an empty one first; nil when a value is unknown
@@ -568,7 +596,7 @@ function ns.StatCompare(info, slot)
   -- (1.4.0) DonData's judgement: 1, -1, or nil when alike in value, DPS and item level or unknown
   local api = ns.SharedGear()
   if api and info and info.link then
-    local ok, sign = pcall(api.GearCompare, info.link, Replaced(info, slot))
+    local ok, sign = pcall(api.GearCompare, info.link, Replaced(info, slot), GearFor())
     if not ok or sign == nil then Unknown() return nil end -- (Leistungsrunde 6) nil: unknown, 0: alike
     if sign == 0 then return nil end
     return sign

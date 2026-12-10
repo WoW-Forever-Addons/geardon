@@ -174,6 +174,9 @@ L["No arrow: not your best armor type."] = "화살표 없음: 가장 좋은 방�
 L["No arrow: none of your class's main stats."] = "화살표 없음: 직업의 주 능력치가 없습니다."
 -- (1.2.2) stat value for your class
 L["Stat value for you"] = "나에게 주는 가치"
+-- (10.12.2026) set bonuses in the comparison (DonDataAPI 7)
+L["Set %s: %d/%d"] = "세트 %s: %d/%d"
+L["effect not counted"] = "효과 미반영"
 L["No arrow: its stats are worth less to your class than yours."] = "화살표 없음: 내 아이템보다 직업에 덜 유용한 능력치입니다."
 L["Its stats are worth more to your class than yours."] = "내 아이템보다 직업에 더 유용한 능력치입니다."
 L["By stat value for your class"] = "직업에 맞는 능력치 가치로 판단"

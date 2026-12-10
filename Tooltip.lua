@@ -242,6 +242,16 @@ local function OnItem(tooltip, data)
   if worth and (worth > 0 or worthOld > 0) then
     tooltip:AddDoubleLine(L["Stat value for you"] .. " " .. ns.FormatLevel(worth),
       worn and L["worn %s"]:format(ns.FormatLevel(worthOld)) or " ", sr, sg, sb, sr, sg, sb)
+    -- (10.12.2026, Daniel: Deathbone Chestplate, "Ja, Setboni einrechnen") the sets that change: pieces after the
+    -- change, the points (in the value above) and whether a bonus without points comes or goes
+    for _, c in ipairs(ns.SetChange and ns.SetChange(info, slot) or {}) do
+      local col = c.to > c.from and GOOD or BAD
+      local right = math.abs(c.points or 0) >= 0.05 and DiffText(c.points) or ""
+      if c.hint then right = right .. (right ~= "" and ", " or "") .. L["effect not counted"] end
+      tooltip:AddDoubleLine(L["Set %s: %d/%d"]:format(tostring(c.name or "?"), c.to, c.pieces or c.to), right,
+        col[1], col[2], col[3], sr, sg, sb)
+      stats.setLines = (stats.setLines or 0) + 1
+    end
   end
   if split then
     tooltip:AddLine(split, sr, sg, sb)
