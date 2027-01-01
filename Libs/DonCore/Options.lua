@@ -1,4 +1,4 @@
-local O = LibStub("DonCore-1.0"):NewModule("Options", 11)
+local O = LibStub("DonCore-1.0"):NewModule("Options", 12)
 
 ---------------------------------------------------------------------------
 -- DonCore module "Options" (minor 1, 01.11.2026, STYLEKIT_PLAN.md "Schritt 3"): one options window for every Don addon
@@ -53,7 +53,7 @@ local O = LibStub("DonCore-1.0"):NewModule("Options", 11)
 ---------------------------------------------------------------------------
 if not O then return end
 local Core = LibStub("DonCore-1.0")
-O.VERSION = 11
+O.VERSION = 12
 O.ownWindows = true -- (minor 8) one window per addon; Settings 7 reads it
 O.wins = O.wins or {} -- (minor 8) "don" and "blizz": the window in each look, built when first needed
 O.addons = O.addons or {}   -- id -> spec (kept across upgrades)
@@ -1090,7 +1090,7 @@ local function Layout(win, w, h, mode)
   win.nav:Layout(h, rail)
   local prevW = mode == "full" and PREV_W or 0
   local cw = w - navW - 2 * S.pad - (prevW > 0 and prevW + S.pad or 0)
-  win._cw = cw - 6
+  win._cw = cw - (win.area.bar and 14 or 6) -- (minor 12) room for the game's scroll bar of the area (Blizz 18)
   win.area:ClearAllPoints()
   win.area:SetPoint("TOPLEFT", win.body, "TOPLEFT", navW + S.pad, 0)
   win.area:Resize(cw, h)

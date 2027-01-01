@@ -1,4 +1,4 @@
-local Bz = LibStub("DonCore-1.0"):NewModule("Blizz", 16)
+local Bz = LibStub("DonCore-1.0"):NewModule("Blizz", 18)
 if not Bz then return end
 
 ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ local K = setmetatable({}, { __index = Kit or {} })
 Bz.kit = K
 Bz.K = K -- (Profitdon's name for the kit)
 K.blizzLook = true -- a caller can tell the two kits apart
-Bz.VERSION = 16
+Bz.VERSION = 18
 Bz.ROW_H = 24 -- the row height of Bz.List without opts.rowHeight (Profitdon's craft and sell lists)
 -- (minor 15, 24.11.2026, Fenstercheck) a right-aligned table head keeps this much room to its column's right edge
 -- (Crafts "Skill" stood on the frame); K.Toggle draws a light edge round the game's check box (Geardon's options: the
@@ -55,6 +55,11 @@ Bz.HEAD_RIGHT_GAP = 6
 -- (minor 16, 06.12.2026, Geardon "Stat weights", Daniel: "Besser wäre einfach ein Feld, um das reinzuschreiben") K.EditBox
 -- knows opts.decimals as the Kit's box (Kit 35): a number with a point or a comma, held between opts.min and opts.max,
 -- opts.onCommit(number) on Enter, Tab or leaving, no number or Esc: the old value back (the Options rows of kind "number")
+-- (minor 17, 10.12.2026, Profitdon: a shopping list pasted as text) K.ShowCopy knows words.onOk as the Kit's (Kit 36):
+-- the box takes typing and pasting, buttons words.cancel and words.ok, OK calls onOk(text)
+-- (minor 18, 01.01.2027, CurseForge Quarnok on Geardon's options: "the scroll bars in the Options screen middle pane
+-- don't work ... no up/down arrows like the leftmost pane has") K.ScrollArea carries the game's slim scroll bar
+-- (MinimalScrollBar, a.bar) as the lists do: arrows, a thumb to drag, a press on the track; the Kit's thumb stays hidden
 if Bz.light == nil then Bz.light = true end
 
 local function Try(f, ...)
@@ -3002,7 +3007,7 @@ function K.ShowCopy(title, hint, text, words)
     d.edit:SetFontObject("ChatFontNormal")
     if d.edit.SetTextInsets then d.edit:SetTextInsets(6, 6, 6, 6) end
     d.edit:SetScript("OnEscapePressed", function() d:Hide() end)
-    d.edit:SetScript("OnTextChanged", function(self, user) if user and d.text then self:SetText(d.text) self:HighlightText() end end)
+    d.edit:SetScript("OnTextChanged", function(self, user) if user and d.text and not d.onOk then self:SetText(d.text) self:HighlightText() end end)
     if d.scroll.SetScrollChild then d.scroll:SetScrollChild(d.edit) end
     d.scroll:SetScript("OnMouseWheel", function(self, delta)
       local cur = self.GetVerticalScroll and tonumber((self:GetVerticalScroll())) or 0
@@ -3012,11 +3017,24 @@ function K.ShowCopy(title, hint, text, words)
     Bz._copy = d
   end
   d.text = text or ""
+  d.onOk = type(words.onOk) == "function" and words.onOk or nil
   d:SetTitle(title or "")
-  d:SetButtons({
-    { text = words.selectAll or "Select all", onClick = function(dd) dd.edit:SetFocus() dd.edit:HighlightText() end },
-    { text = words.close or "Close", onClick = function(dd) dd:Hide() end },
-  })
+  if d.onOk then
+    if d.edit.SetMaxLetters then d.edit:SetMaxLetters(0) end
+    d:SetButtons({
+      { text = words.cancel or "Cancel", onClick = function(dd) dd:Hide() end },
+      { text = words.ok or "OK", onClick = function(dd)
+        local f, t = dd.onOk, dd.edit.GetText and dd.edit:GetText() or ""
+        dd:Hide()
+        if f then f(t) end
+      end },
+    })
+  else
+    d:SetButtons({
+      { text = words.selectAll or "Select all", onClick = function(dd) dd.edit:SetFocus() dd.edit:HighlightText() end },
+      { text = words.close or "Close", onClick = function(dd) dd:Hide() end },
+    })
+  end
   d.hint:SetText(hint or "")
   d.edit:SetText(d.text)
   d:Show()
@@ -3641,6 +3659,41 @@ function K.ScrollArea(parent)
   local a = Kit.ScrollArea(parent)
   a.blizz = true
   if a.thumb then a.thumb:SetVertexColor(0.85, 0.7, 0.35, 0.9) a.thumb:SetWidth(4) end
+  local ok, bar = pcall(CreateFrame, "EventFrame", nil, a, "MinimalScrollBar")
+  if not (ok and type(bar) == "table" and type(bar.Init) == "function" and type(bar.RegisterCallback) == "function"
+    and type(bar.SetScrollPercentage) == "function") then return a end
+  a.bar = bar
+  bar:SetPoint("TOPRIGHT", a, "TOPRIGHT", -1, -2)
+  bar:SetPoint("BOTTOMRIGHT", a, "BOTTOMRIGHT", -1, 2)
+  Try(bar.Init, bar, 1, 0.1)
+  bar:Hide()
+  local set = a.SetOffset
+  function a:SetOffset(o)
+    set(self, o)
+    if self.thumb then self.thumb:Hide() end
+    if self.grip then self.grip:Hide() end
+    local over = (self.contentH or 0) - (self.h or 0)
+    if over > 0 and self.h > 0 then
+      bar:Show()
+      if not self.fromBar then
+        self.toBar = true
+        Try(bar.SetVisibleExtentPercentage, bar, self.h / self.contentH)
+        Try(bar.SetPanExtentPercentage, bar, math.min(1, 2 * ((Kit.SIZE and Kit.SIZE.row) or 24) / over))
+        Try(bar.SetScrollPercentage, bar, self.offset / over, true)
+        self.toBar = nil
+      end
+    else
+      bar:Hide()
+    end
+  end
+  -- the bar moved (arrow, thumb, track, the wheel over it): the content follows
+  function a.OnBar(_, pct)
+    if a.toBar then return end
+    a.fromBar = true
+    a:SetOffset((tonumber(pct) or 0) * math.max(0, (a.contentH or 0) - (a.h or 0)))
+    a.fromBar = nil
+  end
+  Try(bar.RegisterCallback, bar, "OnScroll", a.OnBar, a)
   return a
 end
 

@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.3
+
+- **Scroll bar in the options window:** the middle part of the options window now has the game's scroll bar with arrows, like the list on the left. You can drag it or click the arrows. Before, only the mouse wheel worked and a drag on the bar moved the whole window.
+
 ## 1.10.2
 
 - **Note about a newer version:** at the start of the game one line in the chat tells you when another player has a newer version of Geardon. A switch in the options turns it off.
