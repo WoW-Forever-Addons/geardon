@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.1
+
+- **Grey arrow for gear you can wear soon:** the grey arrow could stay away on every item above your level, because the game reports such an item as not usable and Geardon took that for an item your class cannot wear. Geardon now reads from the item's tooltip whether only the level is missing. The arrow shows on upgrades up to the set number of levels above yours (3 by default, "Soon: levels above yours" in the options), and such items are no longer listed as unusable in the bag cleanup of `/gd check`.
+
 ## 1.10.0
 
 - **Set bonuses count (with DonData 1.10.0):** an item that completes a set bonus, or breaks one you have, is judged with that bonus. The arrow, the percent and the stat value include it, and the tooltip names the set with its pieces and points, for example "Set Deathbone Guardian: 3/5 +16". Bonuses that change spells or cooldowns show as "effect not counted". Sets are counted in your worn gear or in the equipment set you compare with.

@@ -360,13 +360,48 @@ end
 
 -- Can you wear it now? (class, armor type, weapon skill and level)
 -- (1.3.0) ignoreLevel: could you wear it once you have its level?
+-- (1.10.1, CurseForge Quarnok 01.01.2027: "the Grey arrow option ... the arrow never shows") C_PlayerInfo.CanUseItem
+-- may say false only because your level is too low, then no item above your level ever got the grey arrow. For such an
+-- item its tooltip decides: the game colours every requirement you do not meet red. The line "Requires Level n" red and
+-- no other red text (class, armor or weapon type, skill, reputation): only the level is missing. The level line not
+-- found or not red: the colours cannot be read, the game's false stays.
+local levelPattern
+local function IsRed(c)
+  if type(c) ~= "table" then return false end
+  local r, g, b = ns.Num(c.r), ns.Num(c.g), ns.Num(c.b)
+  return r ~= nil and g ~= nil and b ~= nil and r > 0.9 and g < 0.3 and b < 0.3
+end
+local function OnlyLevelMissing(info)
+  if not (C_TooltipInfo and type(C_TooltipInfo.GetHyperlink) == "function" and info.link) then return false end
+  local data = ns.Value(C_TooltipInfo.GetHyperlink, info.link)
+  local lines = type(data) == "table" and data.lines
+  if type(lines) ~= "table" or not ns.Usable(lines) then return false end
+  if not levelPattern then
+    local fmt = ns.Str(rawget(_G, "ITEM_MIN_LEVEL")) or "Requires Level %d"
+    levelPattern = "^" .. fmt:gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%d", "%%d+") .. "$"
+  end
+  local levelRed = false
+  for _, line in ipairs(lines) do
+    if type(line) == "table" then
+      local left = ns.Str(line.leftText)
+      if left and left:find(levelPattern) then
+        if IsRed(line.leftColor) then levelRed = true end
+      elseif (left and IsRed(line.leftColor)) or (ns.Str(line.rightText) and IsRed(line.rightColor)) then
+        return false
+      end
+    end
+  end
+  return levelRed
+end
+
 function ns.CanWear(info, ignoreLevel)
   if type(info) ~= "table" then return false end
   local level = ns.PlayerLevel()
-  if info.reqLevel and info.reqLevel > level and not ignoreLevel then return false end
+  local tooLow = info.reqLevel and info.reqLevel > level
+  if tooLow and not ignoreLevel then return false end
   if C_PlayerInfo and C_PlayerInfo.CanUseItem then
     local v = ns.Value(C_PlayerInfo.CanUseItem, info.itemID)
-    if v == false then return false end
+    if v == false then return tooLow and OnlyLevelMissing(info) or false end
   end
   return true
 end

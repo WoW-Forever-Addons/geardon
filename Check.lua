@@ -121,8 +121,8 @@ function ns.CleanupList()
   local level = ns.Num(ns.Value(UnitLevel, "player")) or 0
   for _, g in ipairs(ns.BagGear()) do
     local info, reason, diff = g.info, nil, nil
-    local canUse = C_PlayerInfo and C_PlayerInfo.CanUseItem and ns.Value(C_PlayerInfo.CanUseItem, info.itemID)
-    if canUse == false then
+    -- (1.10.1) an item above your level that the game calls unusable only for its level is not junk (ns.CanWear)
+    if not ns.CanWear(info, true) then
       reason = "unusable"
     elseif (info.reqLevel or 0) <= level then
       local v = ns.Judge(info)
