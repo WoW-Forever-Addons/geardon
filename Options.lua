@@ -122,6 +122,8 @@ local PAGES = {
       if ns.CheckReset then ns.CheckReset() end
       if ns.ApplyGroupLook then ns.ApplyGroupLook() end
     end }),
+    -- (01.01.2027) the note at the start of the game when a newer version is out (DonCore Settings 9, module Version)
+    ns.VersionOption({ addon = "Geardon" }),
   } },
   { title = "Upgrade arrow", tip = "When an item gets the upgrade arrow.", preview = Preview, items = {
     { header = "Arrow" },

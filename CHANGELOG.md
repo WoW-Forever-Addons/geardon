@@ -1,5 +1,9 @@
 # Changes
 
+## 1.10.2
+
+- **Note about a newer version:** at the start of the game one line in the chat tells you when another player has a newer version of Geardon. A switch in the options turns it off.
+
 ## 1.10.1
 
 - **Grey arrow for gear you can wear soon:** the grey arrow could stay away on every item above your level, because the game reports such an item as not usable and Geardon took that for an item your class cannot wear. Geardon now reads from the item's tooltip whether only the level is missing. The arrow shows on upgrades up to the set number of levels above yours (3 by default, "Soon: levels above yours" in the options), and such items are no longer listed as unusable in the bag cleanup of `/gd check`.
